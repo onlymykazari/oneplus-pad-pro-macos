@@ -155,6 +155,18 @@ static void kernel_wireless_battery(uint8_t level, uint8_t charge_state) {
 
 static void on_native_ble_hid_report(uint8_t report_id, const uint8_t *data, size_t len) {
     if (!__atomic_load_n(&g_native_kernel_attached, __ATOMIC_ACQUIRE) || !data || !len) return;
+    if (report_id != 3) {
+        static uint32_t debug_rx;
+        char hex[2 * 32 + 1];
+        const size_t shown = len < 32 ? len : 32;
+        for (size_t i = 0; i < shown; ++i)
+            snprintf(hex + 2 * i, 3, "%02x", data[i]);
+        hex[2 * shown] = '\0';
+        fprintf(stderr, "coverd: hid rx #%u rep=%u len=%zu hex=%s\n",
+                __atomic_add_fetch(&debug_rx, 1, __ATOMIC_RELAXED),
+                (unsigned)report_id, len, hex);
+        fflush(stderr);
+    }
     if (report_id == 1 && len >= 8) {
         // Standard 8-byte USB HID keyboard report -> PadPogoKeyboard report ID 1
         uint8_t buf[10];
